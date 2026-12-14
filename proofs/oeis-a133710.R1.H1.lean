@@ -43,22 +43,21 @@ theorem ac (m : ℕ) : 720 * a m = (m + 1) * (m + 2) * (m + 3) * (m + 4) * (m + 
 
 end OMA.P_a133710
 
+open OMA.P_a133710
+
 theorem OMA.solution : OMA.R_oeis_a133710_R1.H1 := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-  rw [show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega, show k + 8 - 3 = k + 5 by omega,
-    show k + 8 - 4 = k + 4 by omega, show k + 8 - 5 = k + 3 by omega, show k + 8 - 6 = k + 2 by omega,
-    show k + 8 - 7 = k + 1 by omega]
-  have e0 := OMA.P_a133710.ac (k + 8)
-  have e1 := OMA.P_a133710.ac (k + 7)
-  have e2 := OMA.P_a133710.ac (k + 6)
-  have e3 := OMA.P_a133710.ac (k + 5)
-  have e4 := OMA.P_a133710.ac (k + 4)
-  have e5 := OMA.P_a133710.ac (k + 3)
-  have e6 := OMA.P_a133710.ac (k + 2)
-  have e7 := OMA.P_a133710.ac (k + 1)
+  have e0 := ac (k + 8)
+  have e1 := ac (k + 7)
+  have e2 := ac (k + 6)
+  have e3 := ac (k + 5)
+  have e4 := ac (k + 4)
+  have e5 := ac (k + 3)
+  have e6 := ac (k + 2)
+  have e7 := ac (k + 1)
   push_cast at e0 e1 e2 e3 e4 e5 e6 e7
   have : 720 * a (k + 8) = 720 * (7 * a (k + 7) - 21 * a (k + 6) + 35 * a (k + 5) - 35 * a (k + 4) +
       21 * a (k + 3) - 7 * a (k + 2) + a (k + 1)) := by
     linear_combination e0 - 7 * e1 + 21 * e2 - 35 * e3 + 35 * e4 - 21 * e5 + 7 * e6 - e7
-  linarith
+  exact Int.eq_of_mul_eq_mul_left (by decide : (720 : ℤ) ≠ 0) this

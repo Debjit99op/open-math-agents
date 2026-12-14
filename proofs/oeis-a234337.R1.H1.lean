@@ -1,57 +1,35 @@
 import OMAReductions.R_oeis_a234337_R1
 
-namespace A234337Finite
+/-- Read the witness for n = i + 4 from hex digit i, starting at the right. -/
+private def k (b i : ℕ) : ℕ :=
+  (match b with
+   | 2 => 0x4323654321254321432123212321212121111
+   | 3 => 0x45f7612321496321232381231121212121111
+   | 4 => 0x8321256523252123252321232121212121111
+   | _ => 0) / 16 ^ i % 16
 
-/-- Each row gives `k` for the 37 values `n = 4, ..., 40` at its base. -/
-private def witnesses : ℕ → List ℕ
-  | 2 => [1, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2,
-          3, 4, 1, 2, 3, 4, 5, 2, 1, 2, 3, 4, 5, 6, 3, 2, 3, 4]
-  | 3 => [1, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 1, 1, 3, 2, 1, 8, 3, 2,
-          3, 2, 1, 2, 3, 6, 9, 4, 1, 2, 3, 2, 1, 6, 7, 15, 5, 4]
-  | 4 => [1, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 3, 2, 1, 2, 3, 2,
-          5, 2, 3, 2, 1, 2, 5, 2, 3, 2, 5, 6, 5, 2, 1, 2, 3, 8]
-  | _ => []
-
-private def primeValues : List ℕ :=
+private def ps : List ℕ :=
   [3, 5, 7, 11, 17, 19, 23, 29, 31, 47, 53, 67, 71, 79, 83, 89, 107, 127, 251, 263,
    271, 809, 971, 1039, 1087, 1279, 2267, 4099, 4111, 4159, 5119, 6563, 6569, 6803,
    8191, 19763, 65551, 131071, 14526053]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
-private theorem primeValues_prime {p : ℕ} (hp : p ∈ primeValues) : p.Prime := by
-  simp only [primeValues, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-
-private def valid (b : ℕ) (i : Fin 37) : Prop :=
-  let n := i.val + 4
-  let k := (witnesses b).getD i.val 0
-  0 < k ∧ k < n - 2 ∧ b ^ k + b ^ (Nat.totient (n - k) / 2) - 1 ∈ primeValues
-
-private instance (b : ℕ) (i : Fin 37) : Decidable (valid b i) := by
-  unfold valid
-  infer_instance
+private theorem cert {p : ℕ} (hp : p ∈ ps) : p.Prime := by
+  simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hp
+  repeat' (apply Or.elim hp <;> clear hp <;> intro hp)
+  all_goals subst p; norm_num
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 6000000 in
-private theorem verified (b : ℕ) (hb : b = 2 ∨ b = 3 ∨ b = 4) :
-    ∀ i : Fin 37, valid b i := by
-  rcases hb with rfl | rfl | rfl
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
-end A234337Finite
-
 theorem OMA.solution : OMA.R_oeis_a234337_R1.H1 := by
   intro b hb n hn hbound
+  have H : ∀ i : Fin 37,
+      let x := k b i.val
+      0 < x ∧ x < i.val + 4 - 2 ∧ b ^ x + b ^ (Nat.totient (i.val + 4 - x) / 2) - 1 ∈ ps := by
+    rcases hb with rfl | rfl | rfl <;> decide +kernel
   let i : Fin 37 := ⟨n - 4, by omega⟩
   have hi : i.val + 4 = n := by dsimp [i]; omega
-  have h := A234337Finite.verified b hb i
-  unfold A234337Finite.valid at h
+  have h := H i
   rw [hi] at h
-  exact ⟨(A234337Finite.witnesses b).getD i.val 0, h.1, h.2.1,
-    A234337Finite.primeValues_prime h.2.2⟩
+  exact ⟨k b i.val, h.1, h.2.1, cert h.2.2⟩
