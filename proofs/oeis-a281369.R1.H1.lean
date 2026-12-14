@@ -15,7 +15,7 @@ def P (l : List ℕ) (k : ℕ) : Bool :=
   decide (0 < k) && decide ((rad (l.getD 0 1) / Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) ∣ k)
     && !(l.contains k) && decide (Nat.Coprime (Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) k)
 
-def nxtC (l : List ℕ) : ℕ := ((List.range 1000).find? (P l)).getD 0
+def nxtC (l : List ℕ) : ℕ := ((List.range 78).find? (P l)).getD 0
 
 def chk (l : List ℕ) (v : ℕ) : Bool := P l v && (List.range v).all (fun j => !P l j)
 
@@ -23,28 +23,22 @@ def trmsC : ℕ → List ℕ
   | 0 => [2, 1]
   | k + 1 => nxtC (trmsC k) :: trmsC k
 
-lemma P_iff (l : List ℕ) (k : ℕ) : P l k = true ↔
-    (0 < k ∧ (rad (l.getD 0 1) / Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) ∣ k ∧ k ∉ l ∧
-      Nat.Coprime (Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) k) := by
-  simp [P, and_assoc]
-
 lemma next_eq (l : List ℕ) (v : ℕ) (h : chk l v = true) : next l = v := by
   simp only [chk, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.not_eq_true'] at h
-  obtain ⟨hv, hlt⟩ := h
-  have hmem := (P_iff l v).1 hv
   unfold next
   simp only
-  apply le_antisymm
-  · exact Nat.sInf_le hmem
-  · by_contra hc
-    push Not at hc
-    have hne : {k | 0 < k ∧ (rad (l.getD 0 1) / Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) ∣ k ∧ k ∉ l ∧
-      Nat.Coprime (Nat.gcd (rad (l.getD 0 1)) (rad (l.getD 1 1))) k}.Nonempty := ⟨v, hmem⟩
-    have := Nat.sInf_mem hne
-    have h2 := hlt _ hc
-    have h3 := (P_iff l _).2 this
-    rw [h2] at h3
-    exact Bool.false_ne_true h3
+  suffices ∀ s : Set ℕ, (∀ k, P l k = true ↔ k ∈ s) → sInf s = v by
+    apply this
+    intro k
+    simp [P, and_assoc] <;> rfl
+  intro s e
+  have a := (e v).mp h.1
+  apply le_antisymm (Nat.sInf_le a)
+  apply Nat.le_of_not_lt
+  intro b
+  have c := (e _).mpr (Nat.sInf_mem (show s.Nonempty from ⟨v,a⟩))
+  rw [h.2 _ b] at c
+  exact Bool.false_ne_true c
 
 lemma chk_all : ∀ k < 49, chk (trmsC k) (nxtC (trmsC k)) = true := by decide +kernel
 

@@ -70,6 +70,14 @@ lemma allok_sound : ∀ n a, allok a n = true → ∀ k, a ≤ k → k < a + n �
     · subst e; exact h.1
     · exact ih (a + 1) h.2 k (by omega) (by omega)
 
+lemma extend {a n b : ℕ} (h : allok a n = true)
+    (tail : ∀ k, a + n ≤ k → k < b → okk k = true) :
+    ∀ k, a ≤ k → k < b → okk k = true := by
+  intro k lo hi
+  by_cases e : k < a + n
+  · exact allok_sound n a h k lo e
+  · exact tail k (by omega) hi
+
 theorem c0 : allok 66 935 = true := by decide +kernel
 theorem c1 : allok 1001 1000 = true := by decide +kernel
 theorem c2 : allok 2001 1000 = true := by decide +kernel
@@ -99,17 +107,6 @@ theorem OMA.solution : OMA.R_oeis_a284670_R1.H1 := by
     · rintro ⟨hk, h⟩; exact ⟨hk, P_of_okk k h⟩
   · intro k h1 h2
     apply P_of_okk
-    rcases (show k ≤ 1000 ∨ (1000 < k ∧ k ≤ 2000) ∨ (2000 < k ∧ k ≤ 3000) ∨
-        (3000 < k ∧ k ≤ 4000) ∨ (4000 < k ∧ k ≤ 5000) ∨ (5000 < k ∧ k ≤ 6000) ∨
-        (6000 < k ∧ k ≤ 7000) ∨ (7000 < k ∧ k ≤ 8000) ∨ (8000 < k ∧ k ≤ 9000) ∨
-        (9000 < k ∧ k ≤ 10000) by omega) with h | h | h | h | h | h | h | h | h | h
-    · exact allok_sound _ _ c0 k h1 (by omega)
-    · exact allok_sound _ _ c1 k (by omega) (by omega)
-    · exact allok_sound _ _ c2 k (by omega) (by omega)
-    · exact allok_sound _ _ c3 k (by omega) (by omega)
-    · exact allok_sound _ _ c4 k (by omega) (by omega)
-    · exact allok_sound _ _ c5 k (by omega) (by omega)
-    · exact allok_sound _ _ c6 k (by omega) (by omega)
-    · exact allok_sound _ _ c7 k (by omega) (by omega)
-    · exact allok_sound _ _ c8 k (by omega) (by omega)
-    · exact allok_sound _ _ c9 k (by omega) (by omega)
+    exact extend c0 (extend c1 (extend c2 (extend c3 (extend c4
+      (extend c5 (extend c6 (extend c7 (extend c8 (allok_sound _ _ c9)))))))))
+      k h1 (by omega)

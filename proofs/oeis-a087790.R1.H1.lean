@@ -45,6 +45,15 @@ theorem iter_shift (n : ℕ) (h : ¬ 3 ∣ n) (j : ℕ) :
   rw [Function.iterate_succ_apply, Function.iterate_succ_apply, e,
     ← Function.iterate_succ_apply]
 
+theorem exists_shift {p q : ℕ → Prop} (hp : ¬ p 0)
+    (h : ∀ k, p (k + 1) ↔ q k) : (∃ k, p k) ↔ ∃ k, q k := by
+  constructor
+  · rintro ⟨_ | k, hk⟩
+    · exact False.elim (hp hk)
+    · exact ⟨k, (h k).mp hk⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨k + 1, (h k).mpr hk⟩
+
 theorem find_shift {p q : ℕ → Prop} {_ : DecidablePred p} {_ : DecidablePred q}
     (hp0 : ¬ p 0) (hk : ∀ k, p (k + 1) ↔ q k) (hq : ∃ k, q k) (hp : ∃ k, p k) :
     Nat.find hp = Nat.find hq + 1 := by
@@ -56,16 +65,11 @@ theorem find_shift {p q : ℕ → Prop} {_ : DecidablePred p} {_ : DecidablePred
     · exact hp0 hpk
     · exact Nat.find_min hq (by omega) ((hk k).1 hpk)
 
-theorem find_one {p : ℕ → Prop} {_ : DecidablePred p}
-    (hp0 : ¬ p 0) (hp1 : p 1) (hp : ∃ k, p k) : Nat.find hp = 1 := by
-  rw [Nat.find_eq_iff]
-  refine ⟨hp1, ?_⟩
-  intro k hk hpk
-  rcases k with _ | k
-  · exact hp0 hpk
-  · omega
+end OMA.A087790H1
 
-theorem h1_proof : OMA.R_oeis_a087790_R1.H1 := by
+open OMA.A087790H1 OMA.S_oeis_a087790
+
+theorem OMA.solution : OMA.R_oeis_a087790_R1.H1 := by
   refine ⟨?_, ?_, ?_⟩
   · intro n
     unfold b
@@ -81,12 +85,19 @@ theorem h1_proof : OMA.R_oeis_a087790_R1.H1 := by
     have hP : ∃ k : ℕ, 1 ≤ k ∧ ∃ m : ℤ, step^[k] ((3 * q : ℕ) : ℚ) = (m : ℚ) :=
       ⟨1, le_rfl, 4 * q, hs⟩
     unfold b
-    rw [dif_pos hP, find_one (fun h => absurd h.1 (by omega)) ⟨le_rfl, 4 * q, hs⟩ hP]
+    have e : Nat.find hP = 1 := by
+      rw [Nat.find_eq_iff]
+      refine ⟨⟨le_rfl, 4 * q, hs⟩, ?_⟩
+      rintro k hk ⟨h, _⟩
+      omega
+    rw [dif_pos hP, e]
     rfl
   · intro n hn
-    have key : ∀ k : ℕ, (1 ≤ k + 1 ∧ ∃ z : ℤ, step^[k + 1] (n : ℚ) = (z : ℚ)) ↔
-        (1 ≤ k ∧ ∃ z : ℤ, step^[k] (((4 * n + 2) / 3 : ℕ) : ℚ) = (z : ℚ)) := by
+    let P (m k : ℕ) := 1 ≤ k ∧ ∃ z : ℤ, step^[k] (m : ℚ) = (z : ℚ)
+    let m := (4 * n + 2) / 3
+    have key : ∀ k, P n (k + 1) ↔ P m k := by
       intro k
+      unfold P m
       rcases k with _ | j
       · rw [zero_add, Function.iterate_one, step_nat]
         constructor
@@ -95,31 +106,13 @@ theorem h1_proof : OMA.R_oeis_a087790_R1.H1 := by
         · rintro ⟨h0, _⟩
           omega
       · rw [iter_shift n hn j]
-        constructor
-        · rintro ⟨_, z, hz⟩
-          exact ⟨by omega, z, hz⟩
-        · rintro ⟨_, z, hz⟩
-          exact ⟨by omega, z, hz⟩
-    have hn0 : ¬ (1 ≤ 0 ∧ ∃ z : ℤ, step^[0] (n : ℚ) = (z : ℚ)) := by
-      rintro ⟨h0, _⟩
-      omega
-    have hex : (∃ k : ℕ, 1 ≤ k ∧ ∃ z : ℤ, step^[k] (n : ℚ) = (z : ℚ)) ↔
-        (∃ k : ℕ, 1 ≤ k ∧ ∃ z : ℤ, step^[k] (((4 * n + 2) / 3 : ℕ) : ℚ) = (z : ℚ)) := by
-      constructor
-      · rintro ⟨k, hk⟩
-        rcases k with _ | k
-        · exact absurd hk hn0
-        · exact ⟨k, (key k).1 hk⟩
-      · rintro ⟨k, hk⟩
-        exact ⟨k + 1, (key k).2 hk⟩
+        exact and_congr (by omega) Iff.rfl
+    have hn0 : ¬ P n 0 := fun h => Nat.not_succ_le_zero _ h.1
+    have hex := exists_shift (p := P n) (q := P m) hn0 key
     unfold b
-    by_cases hM : ∃ k : ℕ, 1 ≤ k ∧ ∃ z : ℤ, step^[k] (((4 * n + 2) / 3 : ℕ) : ℚ) = (z : ℚ)
+    by_cases hM : ∃ k, P m k
     · rw [dif_pos (hex.2 hM), dif_pos hM, find_shift hn0 key hM (hex.2 hM)]
       rw [if_neg (by omega)]
       push_cast
       ring
     · rw [dif_neg (fun h => hM (hex.1 h)), dif_neg hM, if_pos rfl]
-
-end OMA.A087790H1
-
-theorem OMA.solution : OMA.R_oeis_a087790_R1.H1 := OMA.A087790H1.h1_proof

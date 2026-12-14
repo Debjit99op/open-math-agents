@@ -4,7 +4,7 @@ import OMAReductions.R_oeis_a284027_R1
 
 open OMA.S_oeis_a284027 OMA.R_oeis_a284027_R1
 
-namespace Rule782Core
+
 
 private def q0 (c e w n s : Bool) : Bool :=
   (782 : ℕ).testBit (c.toNat + 2 * (e.toNat + w.toNat + n.toNat + s.toNat))
@@ -30,23 +30,17 @@ private theorem q4 (t : ℕ) (i j : ℤ) (h : ((t : ℤ) - i - j) % 2 = 0) :
     rw [q1, dead (i + 1) j (by omega), dead (i - 1) j (by omega),
       dead i (j + 1) (by omega), dead i (j - 1) (by omega), q3]
   | succ t ih =>
-    have he := ih (i + 1) j (by omega)
-    have hw := ih (i - 1) j (by omega)
-    have hn := ih i (j + 1) (by omega)
-    have hs := ih i (j - 1) (by omega)
-    rw [q1 (t + 1), he, hw, hn, hs, q1 t i j, q2]
+    rw [q1 (t + 1), ih (i + 1) j (by omega), ih (i - 1) j (by omega),
+      ih i (j + 1) (by omega), ih i (j - 1) (by omega), q1 t i j, q2]
 
 private theorem q5 (t : ℕ) : cell 782 t 0 0 = true := by
   induction t with
   | zero => rfl
   | succ t ih =>
-    have hn : cell 782 t 0 1 = cell 782 t 1 0 := cell_swap t 1 0
-    have hw : cell 782 t (-1) 0 = cell 782 t 1 0 := cell_neg_i t 1 0
-    have hs : cell 782 t 0 (-1) = cell 782 t 0 1 := cell_neg_j t 0 1
     rw [q1]
     change q0 (cell 782 t 0 0) (cell 782 t 1 0) (cell 782 t (-1) 0)
       (cell 782 t 0 1) (cell 782 t 0 (-1)) = true
-    rw [ih, hw, hs, hn]
+    rw [ih, cell_neg_i t 1 0, cell_neg_j t 0 1, cell_swap t 1 0]
     cases cell 782 t 1 0 <;> rfl
 
 /- Reflections leave eight cells to track in the square of radius three once the
@@ -83,23 +77,17 @@ private def q8 (odd : Bool) (p : Patch) (c41 c42 c43 : Bool) : Patch :=
 private theorem q9 (t : ℕ) (h3 : cell 782 t 3 0 = false) :
     q6 (t + 1) =
       q8 (q7 t) (q6 t) (cell 782 t 4 1) (cell 782 t 4 2) (cell 782 t 4 3) := by
-  have h01 := cell_swap t 1 0
-  have h12 := cell_swap t 2 1
-  have h23 := cell_swap t 3 2
-  have h34 := cell_swap t 4 3
-  have h1m := cell_neg_j t 1 1
-  have h2m := cell_neg_j t 2 1
   by_cases h : t % 2 = 1
   · simp only [q6, q8, q7, h, decide_true, if_true]
     rw [q4 t 1 0 (by omega), q1 t 1 1, q1 t 2 0, q4 t 2 1 (by omega),
       q1 t 2 2, q1 t 3 1, q4 t 3 2 (by omega), q1 t 3 3]
     norm_num only at *
-    simp only [h01, h12, h23, h34, h2m, h3]
+    simp only [cell_swap t 1 0, cell_swap t 2 1, cell_swap t 3 2, cell_swap t 4 3, cell_neg_j t 2 1, h3]
   · simp only [q6, q8, q7, h, decide_false, Bool.false_eq_true, if_false]
     rw [q1 t 1 0, q4 t 1 1 (by omega), q4 t 2 0 (by omega), q1 t 2 1,
       q4 t 2 2 (by omega), q4 t 3 1 (by omega), q1 t 3 2, q4 t 3 3 (by omega)]
     norm_num only at *
-    simp only [q5, h1m]
+    simp only [q5, cell_neg_j t 1 1]
 
 private def q10 (p : Patch) : ℕ :=
   p.c10.toNat + 2 * p.c11.toNat + 4 * p.c20.toNat + 8 * p.c21.toNat +
@@ -152,19 +140,17 @@ private theorem q17 (t : ℕ) (ht : 22 ≤ t) :
   | succ t ht ih =>
     have hc := q13 (q7 t) (q6 t) ih.1
     have flip : q7 (t + 1) = !(q7 t) := by
-      by_cases h : t % 2 = 1
-      · have hn : (t + 1) % 2 ≠ 1 := by omega
-        simp [q7, h, hn]
-      · have hn : (t + 1) % 2 = 1 := by omega
-        simp [q7, h, hn]
+      apply Bool.eq_iff_iff.mpr
+      simp [q7]
+      omega
     refine ⟨?_, q15 t ht ih.2 hc.1⟩
     rw [flip, q9 t (ih.2 3 (by decide) (by omega))]
     exact hc.2 _ _ _
 
-end Rule782Core
+
 
 theorem OMA.solution : OMA.R_oeis_a284027_R1.H1 := by
   intro t ht
-  exact ⟨Rule782Core.q5 t,
-    (Rule782Core.q13 _ _ (Rule782Core.q17 t ht).1).1⟩
+  exact ⟨q5 t,
+    (q13 _ _ (q17 t ht).1).1⟩
 
