@@ -4,7 +4,7 @@ import Mathlib
 /-!
 Step `oeis-a109890.R1.H1`: every `m` with `1 ≤ m ≤ 30` occurs among the first 67 terms.
 The first 67 terms are computed by the greedy rule: each term is pinned down by `IsLeast`
-from the earlier ones (`step`), and the finite checks are done by kernel `decide`.
+from the earlier ones (`agree`), and the finite checks are done by kernel `decide`.
 -/
 
 namespace OMA.A109890First
@@ -22,34 +22,6 @@ def v (n : ℕ) : ℕ := tbl.getD (n - 1) 0
 
 /-- `T n = v 1 + … + v (n-1)`. -/
 def T (n : ℕ) : ℕ := (tbl.take (n - 1)).sum
-
-theorem step (a : ℕ → ℕ) (ha : IsA109890 a) (n : ℕ) (hn : 2 ≤ n)
-    (hprev : ∀ i ∈ Finset.Ico 1 n, a i = v i) (hS : prevSum v n = T n)
-    (hmem : 1 ≤ v n ∧ (∀ i ∈ Finset.Ico 1 n, v i ≠ v n) ∧ (v n ∣ T n ∨ T n ∣ v n))
-    (hmin : ∀ m < v n, m = 0 ∨ (¬ m ∣ T n ∧ ¬ T n ∣ m) ∨ ∃ i ∈ Finset.Ico 1 n, v i = m) :
-    a n = v n := by
-  have hpa : prevSum a n = T n := by
-    rw [← hS]
-    unfold prevSum
-    exact Finset.sum_congr rfl hprev
-  obtain ⟨⟨h1, h2, h3⟩, hlow⟩ := ha.2 n hn
-  have hvmem : v n ∈ {m : ℕ | 1 ≤ m ∧ (∀ i ∈ Finset.Ico 1 n, a i ≠ m) ∧
-      (m ∣ prevSum a n ∨ prevSum a n ∣ m)} := by
-    refine ⟨hmem.1, fun i hi => ?_, ?_⟩
-    · rw [hprev i hi]
-      exact hmem.2.1 i hi
-    · rw [hpa]
-      exact hmem.2.2
-  have hle : a n ≤ v n := hlow hvmem
-  by_contra hne
-  have hlt : a n < v n := lt_of_le_of_ne hle hne
-  rw [hpa] at h3
-  rcases hmin (a n) hlt with h0 | ⟨hd1, hd2⟩ | ⟨i, hi, hvi⟩
-  · omega
-  · rcases h3 with h3 | h3
-    · exact hd1 h3
-    · exact hd2 h3
-  · exact h2 i hi (by rw [hprev i hi]; exact hvi)
 
 theorem F1 : ∀ n < 68, 2 ≤ n → prevSum v n = T n := by
   unfold prevSum
@@ -74,9 +46,22 @@ theorem agree (a : ℕ → ℕ) (ha : IsA109890 a) : ∀ n, 1 ≤ n → n < 68 �
     rcases (show n = 1 ∨ 2 ≤ n by omega) with rfl | h2
     · rw [ha.1]
       rfl
-    · refine step a ha n h2 (fun i hi => ?_) (F1 n h68 h2) (F2 n h68 h2) (F3 n h68 h2)
-      rw [Finset.mem_Ico] at hi
-      exact ih i hi.2 hi.1 (by omega)
+    · have hp : ∀ i ∈ Finset.Ico 1 n, a i = v i := by
+        intro i hi
+        rw [Finset.mem_Ico] at hi
+        exact ih i hi.2 hi.1 (by omega)
+      have hs : prevSum a n = T n :=
+        (Finset.sum_congr rfl hp).trans (F1 n h68 h2)
+      obtain ⟨⟨hx, hy, hz⟩, low⟩ := ha.2 n h2
+      obtain ⟨p, q, r⟩ := F2 n h68 h2
+      have le : a n ≤ v n :=
+        low ⟨p, fun i hi e => q i hi ((hp i hi).symm.trans e), by rw [hs]; exact r⟩
+      by_contra ne
+      rw [hs] at hz
+      rcases F3 n h68 h2 _ (lt_of_le_of_ne le ne) with h | ⟨u, w⟩ | ⟨i, hi, e⟩
+      · omega
+      · exact hz.elim u w
+      · exact hy i hi ((hp i hi).trans e)
 
 end OMA.A109890First
 
