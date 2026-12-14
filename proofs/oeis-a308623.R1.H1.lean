@@ -1,51 +1,20 @@
 import OMAReductions.R_oeis_a308623_R1
 
-/- Entry i gives a witness for i+1. Each entry stores a, b, c in 4, 5, 3 bits.
-   Every witness has d = 0. -/
-private def witnessBlocks : Array ℕ := #[
-  0x252052251051050242042033041040032231031030221021020011010000,
-  0x82074081080273073455272072055071070063254054062261061060044,
-  0x2a20a20860a10a0493691293093276076092291091090275075083474282,
-  0xc10c02b40b44b32970970b32a50a50b22b10b10b00a40874952a30a3095,
-  0xc62d30d34c52d20d20c50d10d00992c40c40b64a72c30c30a72c20c22c1,
-  0xd74e44c82e40e40c82d60d60e30aa2e20e22e10e10e04d42b80b80d40a9,
-  0x1023011011000f52e70e70bb2f40f44f32d80d80f38aa2f20f22f10f10f0,
-  0x1133061061123111111103051050e92f70f73041042cb0cb3031030f6302,
-  0x7213231232fa0fa1223211211202dc0dc1155072f90f91071145132ea0ea,
-  0x1271193331335263321321261311301187243251254dd2ec0ec0dd124523]
-
-private def witness (i : ℕ) : ℕ :=
-  (witnessBlocks[i / 20]! >>> (12 * (i % 20))) % 4096
-
-private def witnessA (code : ℕ) : ℕ := code % 16
-private def witnessB (code : ℕ) : ℕ := code / 16 % 32
-private def witnessC (code : ℕ) : ℕ := code / 512
-
-private def represented (code : ℕ) : ℕ :=
-  witnessA code * (witnessA code + 1) / 2 +
-    witnessB code * (witnessB code + 1) / 2 + 2 ^ witnessC code
-
-set_option maxRecDepth 30000 in
+set_option maxRecDepth 8000 in
 set_option maxHeartbeats 0 in
-private theorem witness_table : ∀ b : Fin 10, ∀ j : Fin 20,
-    let i := 20 * b.val + j.val
-    represented (witness i) = i + 1 := by
-  decide +kernel
-
 theorem OMA.solution : OMA.R_oeis_a308623_R1.H1 := by
-  intro n hbound hpos
-  let i := n - 1
-  let b : Fin 10 := ⟨i / 20, by dsimp [i]; omega⟩
-  let j : Fin 20 := ⟨i % 20, Nat.mod_lt _ (by decide)⟩
-  have hi : 20 * b.val + j.val = i := by
-    dsimp [b, j]
-    omega
-  have hn : i + 1 = n := by
-    dsimp [i]
-    omega
-  have hw := witness_table b j
-  dsimp only at hw
-  rw [hi, hn] at hw
-  let code := witness i
-  refine ⟨witnessA code, witnessB code, witnessC code, 0, ?_⟩
-  simpa only [represented, mul_zero, pow_zero, mul_one] using hw.symm
+  let w (i : Fin 200) :=
+    let k := 110633323161845260249573830219133567533958523566198298003642557536331618691532928091046268828687536871237568302278151467845676552828772501285561038771521307122392141126783022022201870988458409340166822054691758901576076660232300231215721768473453979843835805850655252046355184404880019165820630203571019005379497052734811817566503013372552060228474813032797567261014900 / 70 ^ i.val % 70
+    let a := k % 9
+    let c := k / 9
+    let b := Nat.sqrt (8 * (i.val + 1 - a * (a + 1) / 2 - 2 ^ c) + 1) / 2
+    (a, b, c)
+  have h : ∀ i : Fin 200, (w i).1 * ((w i).1 + 1) / 2 +
+      (w i).2.1 * ((w i).2.1 + 1) / 2 + 2 ^ (w i).2.2 =
+        i.val + 1 := by
+    unfold w
+    decide +kernel
+  intro n hn hpos
+  let i : Fin 200 := ⟨n - 1, by omega⟩
+  exact ⟨(w i).1, (w i).2.1, (w i).2.2, 0,
+    by simpa using ((h i).trans (Nat.sub_add_cancel hpos)).symm⟩
