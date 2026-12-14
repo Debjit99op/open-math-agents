@@ -77,26 +77,22 @@ theorem p483729409 : Nat.Prime 483729409 := by norm_num
 set_option maxRecDepth 100000 in
 theorem all (n : ℕ) (h1 : 1 ≤ n) (h2 : n < 17) : W n := by
   interval_cases n
-  · exact W1 3 1 (by norm_num) (by norm_num) (by norm_num)
-  · exact W1 5 2 (by norm_num) (by norm_num) (by norm_num)
-  · exact W2 5 17 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W1 17 4 (by norm_num) (by norm_num) (by norm_num)
-  · exact W2 5 257 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W2 17 257 6 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W3 139969 7 p139969 (by norm_num) (by norm_num) (by norm_num)
-  · exact W1 257 8 (by norm_num) (by norm_num) (by norm_num)
-  · exact W2 5 65537 9 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W2 17 65537 10 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W4 147457 839809 11 p147457 p839809 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)
-  · exact W2 257 65537 12 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact W4 629857 28311553 13 p629857 p28311553 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)
-  · exact W4 1769473 120932353 14 p1769473 p120932353 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)
-  · exact W4 5308417 483729409 15 p5308417 p483729409 (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)
-  · exact W1 65537 16 (by norm_num) (by norm_num) (by norm_num)
+  · apply W1 3 1 (by norm_num) <;> decide
+  · apply W1 5 2 (by norm_num) <;> decide
+  · apply W2 5 17 3 (by norm_num) (by norm_num) <;> decide
+  · apply W1 17 4 (by norm_num) <;> decide
+  · apply W2 5 257 5 (by norm_num) (by norm_num) <;> decide
+  · apply W2 17 257 6 (by norm_num) (by norm_num) <;> decide
+  · apply W3 139969 7 p139969 <;> decide
+  · apply W1 257 8 (by norm_num) <;> decide
+  · apply W2 5 65537 9 (by norm_num) (by norm_num) <;> decide
+  · apply W2 17 65537 10 (by norm_num) (by norm_num) <;> decide
+  · apply W4 147457 839809 11 p147457 p839809 <;> decide
+  · apply W2 257 65537 12 (by norm_num) (by norm_num) <;> decide
+  · apply W4 629857 28311553 13 p629857 p28311553 <;> decide
+  · apply W4 1769473 120932353 14 p1769473 p120932353 <;> decide
+  · apply W4 5308417 483729409 15 p5308417 p483729409 <;> decide
+  · apply W1 65537 16 (by norm_num) <;> decide
 
 end OMA.Step_oeis_a107655_R1_H1
 
