@@ -1,45 +1,36 @@
 import OMAReductions.R_oeis_a002450_R1
 
-/-! Step oeis-a002450.R1.H1. Let `t` be the first time the trajectory hits a power of two. Then
-`t ≥ 1`, and the element `x` just before is not a power of two. It cannot be even (`x = 2^(e+1)`),
-so it is odd with `3x + 1 = 2^e`. Since `x ≠ 1`, `e ≥ 4`, and `e` is even because
-`2^e ≡ 1 (mod 3)`. So `x = (4^k - 1)/3` with `k ≥ 2`. -/
-
 open OMA.S_oeis_a002450
 
 theorem OMA.solution : OMA.R_oeis_a002450_R1.H1 := by
-  intro n s _ j hs
-  classical
-  have b : ∃ t, ∃ e : ℕ, collatz^[t] n = 2 ^ e := ⟨s, hs⟩
-  have a := Nat.find_spec b
-  have o : Nat.find b ≤ s := Nat.find_min' b hs
-  have d : Nat.find b ≠ 0 := by
-    intro h0
-    rw [h0] at a
-    obtain ⟨e, q⟩ := a
-    exact j ⟨e, by simpa using q⟩
-  obtain ⟨m, k⟩ : ∃ m, Nat.find b = m + 1 := ⟨Nat.find b - 1, by omega⟩
-  have c : ¬ ∃ e : ℕ, collatz^[m] n = 2 ^ e := Nat.find_min b (by omega)
-  rw [k] at a o
-  obtain ⟨e, q⟩ := a
-  rw [Function.iterate_succ_apply'] at q
-  set x := collatz^[m] n with hx
-  unfold collatz at q
-  split_ifs at q with p
-  · exfalso
-    exact c ⟨e + 1, by rw [pow_succ]; omega⟩
-  · -- `x` is odd and `3x + 1 = 2^e`
-    have f : x ≠ 1 := fun h => c ⟨0, by rw [h]; rfl⟩
-    have g : 4 ≤ e := by
-      by_contra i
-      push Not at i
-      interval_cases e <;> omega
-    rcases Nat.even_or_odd e with ⟨k, l⟩ | ⟨k, l⟩
-    · refine ⟨m, k, by omega, by omega, ?_⟩
-      have : 4 ^ k = 2 ^ e := by rw [l, ← two_mul, pow_mul]; norm_num
-      omega
-    · exfalso
-      have m : 2 ^ e % 3 = 2 := by
-        rw [l, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]; norm_num
-      omega
-
+  intro n s h a b
+  induction s generalizing n with
+  | zero => exact (a b).elim
+  | succ s ih =>
+    by_cases c : ∃ e : ℕ, collatz n = 2 ^ e
+    · obtain ⟨e,q⟩ := c
+      unfold collatz at q
+      split at q
+      · exact (a ⟨e+1, by rw [Nat.pow_succ]; omega⟩).elim
+      let k := e / 2
+      have u : 2^(2*k) = 4^k := by rw [Nat.pow_mul]
+      have v : 4^k % 3 = 1 := by
+        rw [Nat.pow_mod, show 4%3 = 1 from rfl, Nat.one_pow]
+      have w : 2^e = 4^k := by
+        by_cases z : e = 2*k
+        · rw [z,u]
+        rw [show e = 2*k+1 by omega, Nat.pow_succ,u] at q
+        omega
+      rw [w] at q
+      refine ⟨0,k,by omega,?_,?_⟩
+      · by_cases l : k = 0
+        · rw [l, Nat.pow_zero] at q
+          omega
+        by_cases j : k = 1
+        · rw [j, Nat.pow_one] at q
+          exact (a ⟨0,by rw [Nat.pow_zero]; omega⟩).elim
+        omega
+      · change n = _
+        omega
+    obtain ⟨m,k,t,r,w⟩ := ih (collatz n) (by unfold collatz; split <;> omega) c b
+    exact ⟨m+1,k,by omega,r,w⟩

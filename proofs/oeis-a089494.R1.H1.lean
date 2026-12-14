@@ -8,30 +8,16 @@ digit recursion follows @KoaOkano’s certificate for OEIS A090072. -/
 namespace A089494Checkpoints
 open OMA.S_oeis_a089494 OMA.R_oeis_a089494_R1
 
-structure Row where
-  seed : ℕ
-  candidate : ℕ
-  palBeforeJoin : ℕ
-  seedJoin : ℕ
-  candidateJoin : ℕ
-  common : ℕ
-  deriving DecidableEq
-
-def row5 : Row := ⟨5, 100000070637875, 35, 37, 3, 3933194995023283⟩
-def row116 : Row := ⟨116, 1060004932996, 32, 34, 5, 365676908676563⟩
-def row122 : Row := ⟨122, 100000089687980, 36, 40, 8, 22761468886427612⟩
-
-
 abbrev orbit (n i : ℕ) := (step^[i]) n
 abbrev Pal (n : ℕ) := reverseDecimal n = n
 
-/-- All indices in a certificate are finite and refer to the displayed row. -/
-def Certificate (r : Row) : Prop :=
-  0 < r.candidate ∧ r.palBeforeJoin < r.seedJoin ∧
-  orbit r.seed r.seedJoin = r.common ∧ orbit r.candidate r.candidateJoin = r.common ∧
-  Pal (orbit r.seed r.palBeforeJoin) ∧ ¬ Pal r.common ∧
-  (∀ i : Fin (r.seedJoin - (r.palBeforeJoin + 1)), ¬ Pal (orbit r.seed (r.palBeforeJoin + 1 + i))) ∧
-  (∀ i : Fin r.candidateJoin, ¬ Pal (orbit r.candidate i))
+/-- All indices in a certificate are finite and refer to the given trajectory. -/
+def Certificate (a b p j k m : ℕ) : Prop :=
+  0 < b ∧ p < j ∧
+  orbit a j = m ∧ orbit b k = m ∧
+  Pal (orbit a p) ∧ ¬ Pal m ∧
+  (∀ i : Fin (j - (p + 1)), ¬ Pal (orbit a (p + 1 + i))) ∧
+  (∀ i : Fin k, ¬ Pal (orbit b i))
 
 
 private def digitsWithFuel : ℕ → ℕ → List ℕ
@@ -64,15 +50,15 @@ private theorem rev_eq (n : ℕ) : rev n = reverseDecimal n := by
 
 private def value (l : List ℕ) (i : ℕ) := l[i]?.getD 0
 
-private def Good (r : Row) (s c : List ℕ) : Prop :=
-  0 < r.candidate ∧ r.palBeforeJoin < r.seedJoin ∧ value s 0 = r.seed ∧ value c 0 = r.candidate ∧
-  value s r.seedJoin = r.common ∧ value c r.candidateJoin = r.common ∧
-  (∀ i : Fin r.seedJoin, value s i + rev (value s i) = value s (i+1)) ∧
-  (∀ i : Fin r.candidateJoin, value c i + rev (value c i) = value c (i+1)) ∧
-  rev (value s r.palBeforeJoin) = value s r.palBeforeJoin ∧ rev r.common ≠ r.common ∧
-  (∀ i : Fin (r.seedJoin - (r.palBeforeJoin+1)), let x := value s (r.palBeforeJoin+1+i)
+private def Good (a b p j k m : ℕ) (s c : List ℕ) : Prop :=
+  0 < b ∧ p < j ∧ value s 0 = a ∧ value c 0 = b ∧
+  value s j = m ∧ value c k = m ∧
+  (∀ i : Fin j, value s i + rev (value s i) = value s (i+1)) ∧
+  (∀ i : Fin k, value c i + rev (value c i) = value c (i+1)) ∧
+  rev (value s p) = value s p ∧ rev m ≠ m ∧
+  (∀ i : Fin (j - (p+1)), let x := value s (p+1+i)
     rev x ≠ x) ∧
-  (∀ i : Fin r.candidateJoin, rev (value c i) ≠ value c i)
+  (∀ i : Fin k, rev (value c i) ≠ value c i)
 
 private theorem trace_correct (l : List ℕ) (n k : ℕ) (h0 : value l 0 = n)
     (hs : ∀ i : Fin k, value l i + rev (value l i) = value l (i+1)) :
@@ -81,19 +67,19 @@ private theorem trace_correct (l : List ℕ) (n k : ℕ) (h0 : value l 0 = n)
   induction j with
   | zero => exact h0.symm
   | succ j ih =>
-    change step^[j+1] n = _
+    change (step^[j+1]) n = _
     rw [Function.iterate_succ_apply']
     change orbit n j + reverseDecimal (orbit n j) = _
     rw [ih (by omega), ← rev_eq]
     exact hs ⟨j, by omega⟩
 
-private theorem certify (r : Row) (s c : List ℕ) (h : Good r s c) : Certificate r := by
+private theorem certify (a b p j k m : ℕ) (s c : List ℕ) (h : Good a b p j k m s c) : Certificate a b p j k m := by
   obtain ⟨hp, ht, s0, c0, sm, cm, sa, ca, hl, hm, hf, hn⟩ := h
-  have S := trace_correct s r.seed r.seedJoin s0 sa
-  have C := trace_correct c r.candidate r.candidateJoin c0 ca
-  refine ⟨hp, ht, (S _ le_rfl).trans sm, (C _ le_rfl).trans cm, ?_, ?_, ?_, ?_⟩
+  have S := trace_correct s a j s0 sa
+  have C := trace_correct c b k c0 ca
+  refine ⟨hp, ht, (S _ (Nat.le_refl _)).trans sm, (C _ (Nat.le_refl _)).trans cm, ?_, ?_, ?_, ?_⟩
   · change reverseDecimal _ = _
-    rw [S _ ht.le, ← rev_eq]
+    rw [S _ (Nat.le_of_lt ht), ← rev_eq]
     exact hl
   · simpa only [Pal, rev_eq] using hm
   · intro i
@@ -102,7 +88,7 @@ private theorem certify (r : Row) (s c : List ℕ) (h : Good r s c) : Certificat
     exact hf i
   · intro i
     change reverseDecimal _ ≠ _
-    rw [C _ i.isLt.le, ← rev_eq]
+    rw [C _ (Nat.le_of_lt i.isLt), ← rev_eq]
     exact hn i
 
 private def seed5 : List ℕ := [
@@ -120,8 +106,8 @@ private def candidate5 : List ℕ := [
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1500000 in
-private theorem checked5 : Certificate row5 := by
-  apply certify _ seed5 candidate5
+private theorem checked5 : Certificate 5 100000070637875 35 37 3 3933194995023283 := by
+  refine certify _ _ _ _ _ _ seed5 candidate5 ?_
   unfold Good
   decide +kernel
 
@@ -140,8 +126,8 @@ private def candidate116 : List ℕ := [
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1500000 in
-private theorem checked116 : Certificate row116 := by
-  apply certify _ seed116 candidate116
+private theorem checked116 : Certificate 116 1060004932996 32 34 5 365676908676563 := by
+  refine certify _ _ _ _ _ _ seed116 candidate116 ?_
   unfold Good
   decide +kernel
 
@@ -162,8 +148,8 @@ private def candidate122 : List ℕ := [
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1500000 in
-private theorem checked122 : Certificate row122 := by
-  apply certify _ seed122 candidate122
+private theorem checked122 : Certificate 122 100000089687980 36 40 8 22761468886427612 := by
+  refine certify _ _ _ _ _ _ seed122 candidate122 ?_
   unfold Good
   decide +kernel
 
