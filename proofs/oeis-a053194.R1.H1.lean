@@ -2,7 +2,7 @@ import OMAReductions.R_oeis_a053194_R1
 import Mathlib
 
 -- Step oeis-a053194.R1.H1: hypothesis H1 of reduction oeis-a053194.R1
--- Credit: @ehsanmok
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/967bb3416fd83637c00bd4428d1349660698263a/proofs/oeis-a053194.R1.H1.lean
 
 namespace OMA.Step_oeis_a053194_R1_H1
 
@@ -56,22 +56,15 @@ theorem OMA.solution : OMA.R_oeis_a053194_R1.H1 := by
   rw [← hm] at hb
   have hcot : m ≤ cototient k := by unfold cototient; omega
   have hpm : p ≤ m := by
-    rw [pow_two, hm] at hsq
+    rw [Nat.pow_two, hm] at hsq
     exact Nat.le_of_mul_le_mul_left hsq hp.pos
-  have hm0 : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h, mul_zero] at hm; exact absurd hm hk0
-    · exact h
-  have hkm : k ≤ m * m := by rw [hm]; exact Nat.mul_le_mul_right m hpm
-  have hmc : m * m ≤ cototient k * cototient k := Nat.mul_le_mul hcot hcot
-  constructor
-  · rw [pow_two]; exact hkm.trans hmc
-  · intro heq
-    rw [pow_two] at heq
-    have hcm : cototient k * cototient k ≤ m * m := by rw [← heq]; exact hkm
-    have hc : cototient k = m := le_antisymm (Nat.mul_self_le_mul_self_iff.mp hcm) hcot
-    have hpm' : p * m = m * m := by rw [← hm, heq, hc]
-    have hpe : p = m := Nat.eq_of_mul_eq_mul_right hm0 hpm'
-    rw [hc, ← hpe]
-    exact hp
-
+  rw [Nat.pow_two]
+  have h := Nat.mul_le_mul_left p hcot
+  rw [← hm] at h
+  refine ⟨Nat.le_trans h (Nat.mul_le_mul_right _ (Nat.le_trans hpm hcot)), fun e => ?_⟩
+  have h := Nat.le_trans (Nat.le_of_eq e.symm) h
+  have he : cototient k = p := by
+    have := Nat.le_of_mul_le_mul_right h (by omega)
+    omega
+  rw [he]
+  exact hp

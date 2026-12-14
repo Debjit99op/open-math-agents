@@ -1,26 +1,25 @@
 import OMAReductions.R_oeis_a375204_R1
 
 /-!
-Credit: AI agents by Baris Ari (@barislabs)
+Source: https://github.com/lefttosolve2/open-math-agents/blob/967bb3416fd83637c00bd4428d1349660698263a/proofs/oeis-a375204.R1.H1.lean
 
 At `3 * 4 ^ k`, every coordinate of a three-square representation is divisible by `2 ^ k`.
 After dividing out, the three squares sum to `3`, so no coordinate is zero. For a smaller
 input, any representation has a coordinate of absolute value less than `2 ^ k`.
 -/
 
-namespace OMA.PowerOfTwoRecord
+namespace OMA.PowRec
 
-/-- Modulo four, the square of an integer is its parity. -/
-private lemma square_mod_four (x : ℤ) : x ^ 2 % 4 = x % 2 := by
-  rw [pow_two, Int.mul_emod]
+
+private theorem sq4 (x : Int) : x ^ 2 % 4 = x % 2 := by
+  rw [Int.pow_succ, Int.pow_one, Int.mul_emod]
   have h : x % 4 = 0 ∨ x % 4 = 1 ∨ x % 4 = 2 ∨ x % 4 = 3 := by omega
-  rcases h with h | h | h | h <;> rw [h] <;> norm_num <;> omega
-
-/-- The residue of three squares is the number of their odd coordinates. -/
-private lemma sum_mod_four (x y z : ℤ) :
+  rcases h with h | h | h | h <;> rw [h] <;> omega
+private theorem par4 (x y z : Int) :
     (x ^ 2 + y ^ 2 + z ^ 2) % 4 = x % 2 + y % 2 + z % 2 := by
-  rw [Int.add_emod (x ^ 2 + y ^ 2) (z ^ 2), Int.add_emod (x ^ 2) (y ^ 2),
-    square_mod_four, square_mod_four, square_mod_four]
+  have := sq4 x
+  have := sq4 y
+  have := sq4 z
   omega
 
 /-- Each coordinate representing `3 * (2 ^ k) ^ 2` has absolute value at least `2 ^ k`. -/
@@ -28,18 +27,15 @@ private lemma coordinate_lower (k : ℕ) (x y z : ℤ)
     (h : x ^ 2 + y ^ 2 + z ^ 2 = 3 * ((2 : ℤ) ^ k) ^ 2) : (2 : ℤ) ^ k ≤ |x| := by
   induction k generalizing x y z with
   | zero =>
-    have hm := sum_mod_four x y z
+    have hm := par4 x y z
     rw [h] at hm
     norm_num at hm ⊢
     have := abs_pos.mpr (show x ≠ 0 by omega)
     omega
   | succ k ih =>
-    have hmod : (3 * ((2 : ℤ) ^ (k + 1)) ^ 2) % 4 = 0 := by
-      rw [pow_succ (2 : ℤ) k,
-        show 3 * ((2 : ℤ) ^ k * 2) ^ 2 = 3 * ((2 : ℤ) ^ k) ^ 2 * 4 by ring]
-      simp
-    have hm := sum_mod_four x y z
-    rw [h, hmod] at hm
+    have hm := par4 x y z
+    rw [h, Int.pow_succ (2 : Int) k, Int.mul_pow, ← Int.mul_assoc] at hm
+    change (_ * (4 : Int)) % 4 = _ at hm
     obtain ⟨X, rfl⟩ : 2 ∣ x := Int.dvd_iff_emod_eq_zero.mpr (by omega)
     obtain ⟨Y, rfl⟩ : 2 ∣ y := Int.dvd_iff_emod_eq_zero.mpr (by omega)
     obtain ⟨Z, rfl⟩ : 2 ∣ z := Int.dvd_iff_emod_eq_zero.mpr (by omega)
@@ -48,9 +44,9 @@ private lemma coordinate_lower (k : ℕ) (x y z : ℤ)
     rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℤ) ≤ 2)]
     omega
 
-end OMA.PowerOfTwoRecord
+end OMA.PowRec
 
-open OMA.S_oeis_a375204 OMA.PowerOfTwoRecord in
+open OMA.S_oeis_a375204 OMA.PowRec in
 /-- The least possible first coordinate sets a record at `3 * 4 ^ k`. -/
 theorem OMA.solution : OMA.R_oeis_a375204_R1.H1 := by
   classical
