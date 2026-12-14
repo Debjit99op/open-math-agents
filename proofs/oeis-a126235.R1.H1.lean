@@ -11,14 +11,9 @@ private lemma log_bridge (n : ℕ) (hn : 2 ≤ n) :
       ⌊Real.logb 2 (2 * (n + 1) / 3)⌋ := by
   set x : ℝ := ((2 * (n + 1) : ℕ) : ℝ) / (3 : ℕ)
   have hx1 : (1 : ℝ) ≤ x := by
-    have hn' : 3 ≤ n + 1 := Nat.succ_le_succ hn
-    have h6 : 6 ≤ 2 * (n + 1) := by
-      simpa using Nat.mul_le_mul_left 2 hn'
-    have h6r : (6 : ℝ) ≤ ((2 * (n + 1) : ℕ) : ℝ) := by exact_mod_cast h6
     dsimp [x]
-    have hpos : (0 : ℝ) < 3 := by norm_num
-    rw [le_div_iff₀ hpos]
-    linarith
+    rw [le_div_iff₀ (show (0 : ℝ) < (3 : ℕ) by norm_num), one_mul]
+    exact Nat.cast_le.mpr (by omega)
   have hx0 : (0 : ℝ) ≤ x := le_trans (by norm_num) hx1
   have hfl : ⌊x⌋₊ = 2 * (n + 1) / 3 :=
     Nat.floor_div_eq_div (K := ℝ) (2 * (n + 1)) 3
@@ -28,12 +23,9 @@ private lemma log_bridge (n : ℕ) (hn : 2 ≤ n) :
     dsimp [x]
     push_cast
     rfl
-  calc
-    ((Nat.log 2 (2 * (n + 1) / 3) : ℕ) : ℤ)
-        = Nat.log 2 ⌊x⌋₊ := by rw [hfl]
-    _ = ⌊logb ((2 : ℕ) : ℝ) x⌋ := hlog.symm
-    _ = ⌊logb (2 : ℝ) x⌋ := by simp
-    _ = ⌊logb 2 (2 * (n + 1) / 3)⌋ := by rw [hxeq]
+  rw [hfl] at hlog
+  rw [hxeq]
+  simpa using hlog.symm
 
 theorem OMA.solution : OMA.R_oeis_a126235_R1.H1 := by
   intro h n hn

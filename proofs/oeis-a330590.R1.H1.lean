@@ -9,21 +9,18 @@ divisor is the product of its distinct eligible primes.
 
 open Finset OMA.S_oeis_a330590
 
-private theorem universal_squarefree {n m : ℕ} (hn : 2 ≤ n)
+private theorem sqf {n m : ℕ} (hn : 2 ≤ n)
     (h : ∀ x : ℤ, (m : ℤ) ∣ x ^ n - x ^ 1) : Squarefree m := by
   rw [Nat.squarefree_iff_prime_squarefree]
   intro p hp hd
   have hd' : (p : ℤ) * p ∣ (m : ℤ) := by exact_mod_cast hd
-  have hpow : (p : ℤ) * p ∣ (p : ℤ) ^ n := by
-    rw [← pow_two]
-    exact pow_dvd_pow _ hn
-  have hl : (p : ℤ) * p ∣ (p : ℤ) := by
-    simpa only [sub_sub_cancel, pow_one] using dvd_sub hpow (hd'.trans (h p))
+  have hs := pow_dvd_pow (p : ℤ) hn
+  rw [pow_two] at hs
+  have hl := Int.dvd_sub hs (Int.dvd_trans hd' (h p))
+  rw [sub_sub_cancel, Int.pow_one] at hl
   have hpNat : p * p ∣ p := by exact_mod_cast hl
-  have hlt : p < p * p := calc
-    p = p * 1 := (Nat.mul_one p).symm
-    _ < _ := Nat.mul_lt_mul_of_pos_left hp.one_lt hp.pos
-  exact (not_lt_of_ge (Nat.le_of_dvd hp.pos hpNat)) hlt
+  exact hp.ne_one (Nat.eq_one_of_dvd_one
+    (Nat.dvd_of_mul_dvd_mul_left hp.pos (by simpa using hpNat)))
 
 private theorem prime_exponent_condition {n p : ℕ} (hn : 2 ≤ n) (hp : p.Prime)
     (h : ∀ x : ℤ, (p : ℤ) ∣ x ^ n - x ^ 1) : p - 1 ∣ n - 1 := by
@@ -63,7 +60,7 @@ theorem OMA.solution : OMA.R_oeis_a330590_R1.H1 := by
       refine ⟨p - 1, mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hd, by omega⟩, ?_⟩, he⟩
       rwa [he]
     exact mem_image.mpr ⟨m.primeFactors, mem_powerset.mpr hQ,
-      Nat.prod_primeFactors_of_squarefree (universal_squarefree hn hm.2)⟩
+      Nat.prod_primeFactors_of_squarefree (sqf hn hm.2)⟩
   change U.ncard ≤ 2 ^ A067513 (n - 1)
   calc
     _ ≤ (F : Set ℕ).ncard := Set.ncard_le_ncard hUF F.finite_toSet
