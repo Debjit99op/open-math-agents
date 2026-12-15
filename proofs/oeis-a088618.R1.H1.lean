@@ -11,16 +11,6 @@ namespace OMA.GreedyOddFive
 
 open OMA.S_oeis_a088618 OMA.R_oeis_a088618_R1
 
-private theorem cat_pos {x : ℕ} (hx : 0 < x) (y : ℕ) : 0 < cat x y := by
-  unfold cat
-  have hp : 0 < x * 10 ^ (Nat.digits 10 y).length := Nat.mul_pos hx (by positivity)
-  omega
-
-private theorem fold_pos (l : List ℕ) {x : ℕ} (hx : 0 < x) : 0 < l.foldl cat x := by
-  induction l generalizing x with
-  | nil => exact hx
-  | cons y rest ih => exact ih (cat_pos hx y)
-
 private theorem prefix_properties (k : ℕ) :
     (∀ m ∈ terms k, Odd m) ∧ (terms k).Nodup := by
   induction k with
@@ -37,14 +27,12 @@ private theorem prefix_properties (k : ℕ) :
 
 private theorem positive_suffix {k j : ℕ} (hj : j < (terms k).length) :
     0 < catList ((terms k).drop j) := by
-  have hn : (terms k).drop j ≠ [] := fun he => (Nat.not_le_of_lt hj) (List.drop_eq_nil_iff.mp he)
-  obtain ⟨v, rest, he⟩ := List.exists_cons_of_ne_nil hn
-  have hvDrop : v ∈ (terms k).drop j := by rw [he]; simp
-  have hv : v ∈ terms k := List.mem_of_mem_drop hvDrop
-  have hp := ((prefix_properties k).1 v hv).pos
-  rw [he]
-  change 0 < rest.foldl cat (cat 0 v)
-  exact fold_pos rest (by simpa [cat] using hp)
+  cases k with
+  | zero => simp [terms] at hj
+  | succ k =>
+    rw [terms, List.length_append, List.length_singleton] at hj
+    rw [terms, List.drop_append_of_le_length (by omega), suffix_eq]
+    exact lt_of_lt_of_le (chosen k).1.pos (Nat.le_add_left _ _)
 
 private theorem multiple_candidate {k m : ℕ} (ho : Odd m) (hm : 5 ∣ m)
     (hnew : m ∉ terms k) : m ∈ cands (terms k) := by
@@ -89,21 +77,14 @@ private theorem occurs_by_bound {m : ℕ} (ho : Odd m) (hm : 5 ∣ m) :
     have hle := Nat.sInf_le (multiple_candidate ho hm hnew)
     rw [← ha, hvj] at hle
     exact lt_of_le_of_ne hle (fun e => hmiss (e ▸ hv))
-  have hcard : (terms k).toFinset.card ≤ (Finset.range (m/2)).card := by
-    apply Finset.card_le_card_of_injOn (fun v => v / 2)
-    · intro v hv
-      have hm' : v ∈ terms k := List.mem_toFinset.mp hv
-      have hvo := Nat.odd_iff.mp ((prefix_properties k).1 v hm')
-      have hmo := Nat.odd_iff.mp ho
-      have hvlt := hlt v hm'
-      apply Finset.mem_range.mpr
-      change v / 2 < m / 2
-      omega
-    · intro u hu v hv he
-      have huo := Nat.odd_iff.mp ((prefix_properties k).1 u (List.mem_toFinset.mp hu))
-      have hvo := Nat.odd_iff.mp ((prefix_properties k).1 v (List.mem_toFinset.mp hv))
-      change u / 2 = v / 2 at he
-      omega
+  have sub : (terms k).toFinset ⊆ (Finset.range (m/2)).image (fun i => 2*i+1) := by
+    intro v hv
+    have h := List.mem_toFinset.mp hv
+    obtain ⟨i, hi⟩ := (prefix_properties k).1 v h
+    have := hlt v h
+    have := Nat.odd_iff.mp ho
+    exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by omega), hi.symm⟩
+  have hcard := (Finset.card_le_card sub).trans Finset.card_image_le
   rw [List.toFinset_card_of_nodup (prefix_properties k).2, size, Finset.card_range] at hcard
   exact (Nat.not_succ_le_self _) hcard
 
